@@ -4,6 +4,7 @@ about: Suggest an idea for GlobalMarket Pro
 title: "[FEATURE] "
 labels: enhancement
 assignees: ''
+
 ---
 
 **Is your feature request related to a problem? Please describe.**
