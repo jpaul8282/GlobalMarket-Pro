@@ -10,24 +10,51 @@ permissions:
 jobs:
   android:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     env:
       MARKETPLACE_API_BASE_URL: ${{ vars.MARKETPLACE_API_BASE_URL }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # Current Firestore emulator runtime requires Java 25.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
       - uses: android-actions/setup-android@v4
         with:
           packages: platform-tools
       - uses: gradle/actions/setup-gradle@v4
+      - name: Start Firebase Auth and Firestore emulators
+        run: |
+          npx --yes firebase-tools@latest emulators:start --project demo-no-project --only auth,firestore > "$RUNNER_TEMP/firebase-emulators.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/firebase-emulators.pid"
+          for attempt in $(seq 1 90); do
+            if nc -z 127.0.0.1 9099 && nc -z 127.0.0.1 8085; then
+              echo "Firebase Auth and Firestore emulators are ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/firebase-emulators.log"
+          exit 1
+      # Use JDK 17 for the Android Gradle Plugin build.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
       - name: Build debug APK and run unit tests
-        run: npx --yes firebase-tools@latest emulators:exec --project demo-no-project --only auth,firestore "./gradlew --no-daemon --stacktrace :app:assembleDebug :app:testDebugUnitTest"
+        run: ./gradlew --no-daemon --stacktrace :app:assembleDebug :app:testDebugUnitTest
+      - name: Stop Firebase emulators
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/firebase-emulators.pid" ]; then
+            kill "$(cat "$RUNNER_TEMP/firebase-emulators.pid")" || true
+          fi
       - name: Upload debug APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: globalmarket-pro-debug
