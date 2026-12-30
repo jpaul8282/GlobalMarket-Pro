@@ -15,7 +15,7 @@ function firebaseAuth() {
     const emulator = Boolean(process.env.FIREBASE_AUTH_EMULATOR_HOST);
     initializeApp({
       ...(!emulator ? { credential: applicationDefault() } : {}),
-      ...(process.env.FIREBASE_PROJECT_ID ? { projectId: process.env.FIREBASE_PROJECT_ID } : {})
+      projectId: process.env.FIREBASE_PROJECT_ID || 'globalmarket-pro'
     });
   }
   return getAuth();
@@ -23,7 +23,7 @@ function firebaseAuth() {
 
 export async function requireFirebaseUser(req: Request, res: Response, next: NextFunction) {
   const header = req.header('authorization');
-  const match = header?.match(/^Bearer\s+(.+)$/i);
+  const match = header?.match(/^Bearer\\s+(.+)$/i);
   if (!match) return res.status(401).json({ error: 'A Firebase ID token is required' });
 
   try {
