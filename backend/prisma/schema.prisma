@@ -17,8 +17,18 @@ enum SellerStatus {
 enum OrderStatus {
   PENDING
   PAID
+  FAILED
+  REFUND_PENDING
+  PARTIALLY_REFUNDED
   REFUNDED
   CANCELLED
+}
+
+enum RefundStatus {
+  REQUESTED
+  PENDING
+  SUCCEEDED
+  FAILED
 }
 
 model Seller {
@@ -35,24 +45,69 @@ model Seller {
   createdAt              DateTime     @default(now())
   updatedAt              DateTime     @updatedAt
   orders                 Order[]
+  products               Product[]
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  sellerId    String
+  seller      Seller   @relation(fields: [sellerId], references: [id], onDelete: Restrict)
+  title       String
+  description String?
+  currency    String   @db.VarChar(3)
+  priceMinor  Int
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  orders      Order[]
+
+  @@index([sellerId, active])
 }
 
 model Order {
   id                    String      @id @default(cuid())
   sellerId              String
-  seller                Seller      @relation(fields: [sellerId], references: [id])
+  seller                Seller      @relation(fields: [sellerId], references: [id], onDelete: Restrict)
+  productId             String
+  product               Product     @relation(fields: [productId], references: [id], onDelete: Restrict)
   buyerUserId           String
-  currency              String
+  checkoutRequestId     String      @unique
+  quantity              Int
+  currency              String      @db.VarChar(3)
   amountMinor           Int
   platformFeeMinor      Int
+  refundedAmountMinor   Int         @default(0)
   stripePaymentIntentId String?     @unique
   status                OrderStatus @default(PENDING)
   createdAt             DateTime    @default(now())
   updatedAt             DateTime    @updatedAt
+  refunds               Refund[]
+
+  @@index([buyerUserId, createdAt])
+  @@index([sellerId, createdAt])
+}
+
+model Refund {
+  id             String       @id @default(cuid())
+  orderId        String
+  order          Order        @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  amountMinor    Int
+  currency       String       @db.VarChar(3)
+  reason         String?
+  idempotencyKey String       @unique
+  stripeRefundId String?      @unique
+  status         RefundStatus @default(REQUESTED)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([orderId, createdAt])
 }
 
 model StripeWebhookEvent {
   id          String   @id
   type        String
-  processedAt DateTime @default(now())
+  processedAt DateTime?
+  createdAt   DateTime @default(now())
+  attempts    Int      @default(0)
+  lastError   String?
 }
