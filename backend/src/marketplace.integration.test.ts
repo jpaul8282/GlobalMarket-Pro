@@ -68,9 +68,9 @@ describe('marketplace PostgreSQL integration', () => {
  afterAll(async () => { await prisma.$disconnect(); });
 
  it('uses the database price and records the platform fee on a destination checkout', async () => {
-  vi.mocked(stripe.paymentIntents.create).mockResolvedValue({
+  vi.mocked(stripe.paymentIntents.create).mockImplementation(async () => ({
    id: 'pi_test_1', client_secret: 'pi_test_1_secret', amount: 5000, currency: 'eur'
-  } as unknown as Stripe.PaymentIntent);
+  } as any));
   const response = await request(app).post('/api/orders/checkout').set('x-test-uid', 'buyer-test')
    .send({ productId, quantity: 2, requestId: 'b6f08d7e-6c8b-4c0a-a111-9a9e49f0a100' });
   expect(response.status).toBe(201);
@@ -102,9 +102,9 @@ describe('marketplace PostgreSQL integration', () => {
    sellerId, productId, buyerUserId: 'buyer-test', checkoutRequestId: 'buyer-test:refund',
    quantity: 1, currency: 'eur', amountMinor: 2500, platformFeeMinor: 250, stripePaymentIntentId: 'pi_refund_1', status: 'PAID'
   }});
-  vi.mocked(stripe.refunds.create).mockResolvedValue({
+  vi.mocked(stripe.refunds.create).mockImplementation(async () => ({
    id: 're_test_1', status: 'pending', amount: 1000
-  } as unknown as Stripe.Refund);
+  } as any));
   const response = await request(app).post(`/api/admin/orders/${order.id}/refunds`).set('x-test-admin', 'true')
    .send({ requestId: 'b6f08d7e-6c8b-4c0a-a111-9a9e49f0a101', amountMinor: 1000, reason: 'integration test' });
   expect(response.status).toBe(202);
