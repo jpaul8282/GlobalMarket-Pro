@@ -5,6 +5,7 @@ import { PrismaClient } from '@prisma/client';
 import Stripe from 'stripe';
 import { z } from 'zod';
 import { env } from './config';
+import { requireAdmin, requireFirebaseUser } from './auth';
 import { createSellerAccount, createSellerOnboardingLink, getSellerAccount, stripe } from './stripe';
 
 export const prisma = new PrismaClient();
@@ -34,28 +35,24 @@ app.post('/webhooks/platform', express.raw({ type: 'application/json' }), (req, 
 app.use(express.json({ limit: '1mb' }));
 
 const sellerSchema = z.object({
- userId: z.string().min(1).max(128),
- email: z.string().email(),
- country: z.string().length(2)
+ country: z.string().regex(/^[A-Z]{2}$/)
 });
 app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'globalmarket-pro-api' }));
 
-// Temporary private API-token guard. Replace with verified Firebase/JWT authentication
-// and role-based authorization before exposing these routes publicly.
-function hasInternalToken(req: Request) {
- const token = process.env.INTERNAL_API_TOKEN;
- return Boolean(token && req.header('x-internal-api-token') === token);
-}
-app.post('/api/sellers/onboard', async (req, res) => {
- if (!hasInternalToken(req)) return res.status(401).json({ error: 'Authenticated seller session required' });
+// Every seller route is bound to the UID and email from a verified Firebase ID token.
+// The client cannot choose another user's UID or supply an arbitrary email address.
+app.post('/api/sellers/onboard', requireFirebaseUser, async (req, res) => {
+ const user = req.firebaseUser!;
  const parsed = sellerSchema.safeParse(req.body);
  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+ if (!user.email) return res.status(422).json({ error: 'A verified Firebase email is required before seller onboarding' });
  try {
-  let seller = await prisma.seller.findUnique({ where: { userId: parsed.data.userId } });
+  let seller = await prisma.seller.findUnique({ where: { userId: user.uid } });
   if (!seller) {
-   const account = await createSellerAccount({ email: parsed.data.email, country: parsed.data.country });
+   const account = await createSellerAccount({ email: user.email, country: parsed.data.country });
    seller = await prisma.seller.create({ data: {
-    ...parsed.data, stripeAccountId: account.id, status: 'ONBOARDING', payoutSchedule: 'daily'
+    userId: user.uid, email: user.email, country: parsed.data.country,
+    stripeAccountId: account.id, status: 'ONBOARDING', payoutSchedule: 'daily'
    }});
   }
   if (!seller.stripeAccountId) return res.status(409).json({ error: 'Seller has no connected Stripe account' });
@@ -65,8 +62,8 @@ app.post('/api/sellers/onboard', async (req, res) => {
   return res.status(500).json({ error: 'Unable to start seller onboarding' });
  }
 });
-app.get('/api/sellers/:sellerId/status', async (req, res) => {
- if (!hasInternalToken(req)) return res.status(401).json({ error: 'Administrator authorization required' });
+
+app.get('/api/sellers/:sellerId/status', requireFirebaseUser, requireAdmin, async (req, res) => {
  const seller = await prisma.seller.findUnique({ where: { id: req.params.sellerId } });
  if (!seller?.stripeAccountId) return res.status(404).json({ error: 'Seller not found' });
  try {
@@ -89,6 +86,7 @@ app.get('/api/sellers/:sellerId/status', async (req, res) => {
   return res.status(502).json({ error: 'Unable to retrieve connected account status' });
  }
 });
+
 async function processStripeEvent(event: Stripe.Event) {
  // Store event IDs for retry deduplication. Production should wrap this and
  // business-state updates in a database transaction with retry/reconciliation.
