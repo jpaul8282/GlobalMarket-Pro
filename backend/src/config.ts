@@ -1,0 +1,13 @@
+import 'dotenv/config';
+import { z } from 'zod';
+const schema = z.object({
+ NODE_ENV: z.enum(['development','test','production']).default('development'),
+ PORT: z.coerce.number().int().positive().default(4242),
+ DATABASE_URL: z.string().min(1),
+ STRIPE_SECRET_KEY: z.string().min(1),
+ STRIPE_WEBHOOK_CONNECT_SECRET: z.string().min(1),
+ STRIPE_WEBHOOK_PLATFORM_SECRET: z.string().min(1),
+ APP_BASE_URL: z.string().url(),
+ API_BASE_URL: z.string().url()
+});
+export const env = schema.parse(process.env);
