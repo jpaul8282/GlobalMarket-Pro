@@ -54,7 +54,7 @@ jobs:
       - run: npm run build
       - run: npm test
       - name: Verify Firebase ID tokens against Auth Emulator
-        run: npx --yes firebase-tools@latest emulators:exec --project demo-globalmarketpro --only auth "npm run test:firebase"
+        run: npx --yes firebase-tools@latest --config ../firebase.json emulators:exec --project demo-globalmarketpro --only auth "npm run test:firebase"
         env:
           FIREBASE_AUTH_EMULATOR_HOST: 127.0.0.1:9099
           FIREBASE_PROJECT_ID: demo-globalmarketpro
