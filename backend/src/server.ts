@@ -45,11 +45,11 @@ app.post('/api/sellers/onboard', requireFirebaseUser, async (req, res) => {
  const user = req.firebaseUser!;
  const parsed = sellerSchema.safeParse(req.body);
  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
- if (!user.email) return res.status(422).json({ error: 'A verified Firebase email is required before seller onboarding' });
+ if (!user.email || user.email_verified !== true) return res.status(422).json({ error: 'A verified Firebase email is required before seller onboarding' });
  try {
   let seller = await prisma.seller.findUnique({ where: { userId: user.uid } });
   if (!seller) {
-   const account = await createSellerAccount({ email: user.email, country: parsed.data.country });
+   const account = await createSellerAccount({ userId: user.uid, email: user.email, country: parsed.data.country });
    seller = await prisma.seller.create({ data: {
     userId: user.uid, email: user.email, country: parsed.data.country,
     stripeAccountId: account.id, status: 'ONBOARDING', payoutSchedule: 'daily'
