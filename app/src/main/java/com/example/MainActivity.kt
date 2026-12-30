@@ -61,9 +61,7 @@ import com.example.ui.AppLanguage
 import com.example.ui.AuthScreen
 import com.example.ui.signOutUser
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.ktx.auth
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.ktx.Firebase
 import androidx.credentials.CredentialManager
 import com.example.ui.BarcodeScannerModal
 import com.example.ui.CurrencyInfo
@@ -119,15 +117,15 @@ class MainActivity : ComponentActivity() {
         val firestoreRepository = firestoreDb?.let { FirestoreRepository(it) }
 
         setContent {
-            var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+            var currentUser by remember { mutableStateOf(FirebaseAuth.getInstance().currentUser) }
 
             DisposableEffect(Unit) {
                 val listener = FirebaseAuth.AuthStateListener { auth ->
                     currentUser = auth.currentUser
                 }
-                Firebase.auth.addAuthStateListener(listener)
+                FirebaseAuth.getInstance().addAuthStateListener(listener)
                 onDispose {
-                    Firebase.auth.removeAuthStateListener(listener)
+                    FirebaseAuth.getInstance().removeAuthStateListener(listener)
                 }
             }
 
