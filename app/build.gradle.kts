@@ -19,7 +19,12 @@ android {
     targetSdk = 36
     versionCode = 5
     versionName = "5.0"
-    val marketplaceApiBaseUrl = providers.gradleProperty("MARKETPLACE_API_BASE_URL").orElse("").get()
+    val marketplaceApiBaseUrl = providers.gradleProperty("MARKETPLACE_API_BASE_URL")
+      .orElse(providers.environmentVariable("MARKETPLACE_API_BASE_URL"))
+      .getOrElse("")
+    require(marketplaceApiBaseUrl.isBlank() || marketplaceApiBaseUrl.startsWith("https://")) {
+      "MARKETPLACE_API_BASE_URL must be a real HTTPS URL"
+    }
     buildConfigField("String", "MARKETPLACE_API_BASE_URL", "\"$marketplaceApiBaseUrl\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
