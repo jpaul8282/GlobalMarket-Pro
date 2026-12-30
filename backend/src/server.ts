@@ -165,7 +165,7 @@ app.post('/api/admin/orders/:orderId/refunds', requireFirebaseUser, requireAdmin
  } catch { return res.status(502).json({ error: 'Unable to submit refund to Stripe; retry with the same requestId' }); }
 });
 
-function mapRefundStatus(status: Stripe.Refund.Status | null | undefined): RefundStatus {
+function mapRefundStatus(status: string | null | undefined): RefundStatus {
  if (status === 'succeeded') return 'SUCCEEDED';
  if (status === 'failed' || status === 'canceled') return 'FAILED';
  return 'PENDING';
