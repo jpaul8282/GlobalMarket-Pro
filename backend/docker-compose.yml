@@ -14,5 +14,18 @@ services:
       retries: 20
     volumes:
       - globalmarket_pgdata:/var/lib/postgresql/data
+
+  api:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://globalmarket:local-dev-only@db:5432/globalmarket
+    ports:
+      - "4242:4242"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   globalmarket_pgdata:
