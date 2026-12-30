@@ -10,7 +10,8 @@
     "test:integration": "vitest run src/marketplace.integration.test.ts",
     "test:firebase": "vitest run src/auth.integration.test.ts",
     "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate deploy"
+    "db:migrate": "prisma migrate deploy",
+    "test:stripe-onboarding": "tsx src/stripe.test-mode.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",
