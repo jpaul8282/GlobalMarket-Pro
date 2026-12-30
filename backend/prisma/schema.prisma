@@ -1,0 +1,58 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SellerStatus {
+  PENDING
+  ONBOARDING
+  ACTIVE
+  RESTRICTED
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  REFUNDED
+  CANCELLED
+}
+
+model Seller {
+  id                     String       @id @default(cuid())
+  userId                 String       @unique
+  email                  String
+  country                String
+  stripeAccountId        String?      @unique
+  stripeDetailsSubmitted Boolean      @default(false)
+  stripeChargesEnabled   Boolean      @default(false)
+  stripePayoutsEnabled   Boolean      @default(false)
+  payoutSchedule         String       @default("daily")
+  status                 SellerStatus @default(PENDING)
+  createdAt              DateTime     @default(now())
+  updatedAt              DateTime     @updatedAt
+  orders                 Order[]
+}
+
+model Order {
+  id                    String      @id @default(cuid())
+  sellerId              String
+  seller                Seller      @relation(fields: [sellerId], references: [id])
+  buyerUserId           String
+  currency              String
+  amountMinor           Int
+  platformFeeMinor      Int
+  stripePaymentIntentId String?     @unique
+  status                OrderStatus @default(PENDING)
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+}
+
+model StripeWebhookEvent {
+  id          String   @id
+  type        String
+  processedAt DateTime @default(now())
+}
