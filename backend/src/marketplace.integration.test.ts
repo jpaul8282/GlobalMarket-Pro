@@ -34,6 +34,7 @@ const prisma = new PrismaClient();
 let app: Express;
 let processStripeEvent: (event: Stripe.Event) => Promise<void>;
 let stripe: typeof import('./stripe').stripe;
+let stripeModule: typeof import('./stripe');
 let sellerId: string;
 let productId: string;
 
@@ -41,7 +42,7 @@ describe('marketplace PostgreSQL integration', () => {
  beforeAll(async () => {
   await prisma.$connect();
   const server = await import('./server');
-  const stripeModule = await import('./stripe');
+  stripeModule = await import('./stripe');
   app = server.app;
   processStripeEvent = server.processStripeEvent;
   stripe = stripeModule.stripe;
@@ -64,8 +65,27 @@ describe('marketplace PostgreSQL integration', () => {
   vi.mocked(stripe.paymentIntents.create).mockReset();
   vi.mocked(stripe.paymentIntents.retrieve).mockReset();
   vi.mocked(stripe.refunds.create).mockReset();
+  vi.mocked(stripeModule.createSellerAccount).mockReset();
+  vi.mocked(stripeModule.createSellerOnboardingLink).mockReset();
  });
  afterAll(async () => { await prisma.$disconnect(); });
+
+ it('creates a seller record from verified Firebase identity and returns Stripe-hosted onboarding', async () => {
+  vi.mocked(stripeModule.createSellerAccount).mockImplementation(async () => ({ id: 'acct_new_seller' } as any));
+  vi.mocked(stripeModule.createSellerOnboardingLink).mockImplementation(async () => ({
+   url: 'https://connect.stripe.com/setup/test-link'
+  } as any));
+  const response = await request(app).post('/api/sellers/onboard').set('x-test-uid', 'new-seller-user')
+   .send({ country: 'NL' });
+  expect(response.status).toBe(200);
+  expect(response.body.onboardingUrl).toBe('https://connect.stripe.com/setup/test-link');
+  const seller = await prisma.seller.findUnique({ where: { userId: 'new-seller-user' }});
+  expect(seller?.stripeAccountId).toBe('acct_new_seller');
+  expect(seller?.payoutSchedule).toBe('daily');
+  expect(stripeModule.createSellerAccount).toHaveBeenCalledWith({
+   userId: 'new-seller-user', email: 'buyer@example.test', country: 'NL'
+  });
+ });
 
  it('uses the database price and records the platform fee on a destination checkout', async () => {
   vi.mocked(stripe.paymentIntents.create).mockImplementation(async () => ({
@@ -112,6 +132,31 @@ describe('marketplace PostgreSQL integration', () => {
    payment_intent: 'pi_refund_1', amount: 1000, reverse_transfer: true, refund_application_fee: true
   }), expect.objectContaining({ idempotencyKey: expect.stringContaining('globalmarket-refund-') }));
   expect((await prisma.refund.findUnique({ where: { id: response.body.refundId }}))?.status).toBe('PENDING');
+ });
+
+ it('reconciles partial refund totals from the Stripe charge.refunded webhook', async () => {
+  const order = await prisma.order.create({ data: {
+   sellerId, productId, buyerUserId: 'buyer-test', checkoutRequestId: 'buyer-test:refund-webhook',
+   quantity: 1, currency: 'eur', amountMinor: 2500, platformFeeMinor: 250,
+   stripePaymentIntentId: 'pi_refund_webhook', status: 'PAID'
+  }});
+  await prisma.refund.create({ data: {
+   orderId: order.id, amountMinor: 1000, currency: 'eur',
+   idempotencyKey: 'refund-webhook-idempotency', stripeRefundId: 're_webhook_1', status: 'PENDING'
+  }});
+  const event = {
+   id: 'evt_charge_refunded_1', type: 'charge.refunded',
+   data: { object: {
+    payment_intent: 'pi_refund_webhook', amount_refunded: 1000,
+    refunds: { data: [{ id: 're_webhook_1', status: 'succeeded' }] }
+   }}
+  } as unknown as Stripe.Event;
+  await processStripeEvent(event);
+  const updatedOrder = await prisma.order.findUnique({ where: { id: order.id }});
+  const updatedRefund = await prisma.refund.findUnique({ where: { stripeRefundId: 're_webhook_1' }});
+  expect(updatedOrder?.refundedAmountMinor).toBe(1000);
+  expect(updatedOrder?.status).toBe('PARTIALLY_REFUNDED');
+  expect(updatedRefund?.status).toBe('SUCCEEDED');
  });
 
  it('blocks refunds unless the requester is an administrator', async () => {
