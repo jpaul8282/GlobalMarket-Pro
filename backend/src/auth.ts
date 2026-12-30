@@ -1,7 +1,6 @@
 import { applicationDefault, getApps, initializeApp } from 'firebase-admin/app';
 import { DecodedIdToken, getAuth } from 'firebase-admin/auth';
 import { NextFunction, Request, Response } from 'express';
-import { env } from './config';
 
 declare global {
   namespace Express {
@@ -15,7 +14,7 @@ function firebaseAuth() {
   if (getApps().length === 0) {
     initializeApp({
       credential: applicationDefault(),
-      ...(env.FIREBASE_PROJECT_ID ? { projectId: env.FIREBASE_PROJECT_ID } : {})
+      ...(process.env.FIREBASE_PROJECT_ID ? { projectId: process.env.FIREBASE_PROJECT_ID } : {})
     });
   }
   return getAuth();
