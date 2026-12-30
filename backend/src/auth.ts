@@ -34,11 +34,15 @@ export async function requireFirebaseUser(req: Request, res: Response, next: Nex
   }
 }
 
+export function hasAdminRole(claims: DecodedIdToken | undefined) {
+  const roles = claims?.roles;
+  return claims?.admin === true || claims?.role === 'admin' ||
+    (Array.isArray(roles) && roles.includes('admin'));
+}
+
 export function requireAdmin(req: Request, res: Response, next: NextFunction) {
   const claims = req.firebaseUser;
-  const roles = claims?.roles;
-  const isAdmin = claims?.admin === true || claims?.role === 'admin' ||
-    (Array.isArray(roles) && roles.includes('admin'));
+  const isAdmin = hasAdminRole(claims);
   if (!claims) return res.status(401).json({ error: 'Authentication required' });
   if (!isAdmin) return res.status(403).json({ error: 'Administrator role required' });
   return next();
