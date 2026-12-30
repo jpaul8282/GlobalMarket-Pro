@@ -9,6 +9,7 @@ const schema = z.object({
  STRIPE_WEBHOOK_PLATFORM_SECRET: z.string().min(1),
  APP_BASE_URL: z.string().url(),
  API_BASE_URL: z.string().url(),
- FIREBASE_PROJECT_ID: z.string().min(1).optional()
+ FIREBASE_PROJECT_ID: z.string().min(1).optional(),
+ PLATFORM_FEE_BPS: z.coerce.number().int().min(0).max(9999)
 });
 export const env = schema.parse(process.env);
