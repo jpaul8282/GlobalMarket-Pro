@@ -1,6 +1,8 @@
 package com.example.data
 
 import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -46,19 +48,21 @@ class MarketplaceSellerApi(
             .post(body)
             .build()
 
-        client.newCall(request).execute().use { response ->
-            val payload = response.body?.string().orEmpty()
-            if (!response.isSuccessful) {
-                throw IOException("Seller onboarding request failed (HTTP ${response.code})")
+        return withContext(Dispatchers.IO) {
+            client.newCall(request).execute().use { response ->
+                val payload = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    throw IOException("Seller onboarding request failed (HTTP ${response.code})")
+                }
+                val json = JSONObject(payload)
+                val url = json.getString("onboardingUrl")
+                require(url.startsWith("https://")) { "Stripe returned a non-HTTPS onboarding URL" }
+                OnboardingResult(
+                    sellerId = json.getString("sellerId"),
+                    onboardingUrl = url,
+                    payoutSchedule = json.optString("payoutSchedule", "daily")
+                )
             }
-            val json = JSONObject(payload)
-            val url = json.getString("onboardingUrl")
-            require(url.startsWith("https://")) { "Stripe returned a non-HTTPS onboarding URL" }
-            return OnboardingResult(
-                sellerId = json.getString("sellerId"),
-                onboardingUrl = url,
-                payoutSchedule = json.optString("payoutSchedule", "daily")
-            )
         }
     }
 
