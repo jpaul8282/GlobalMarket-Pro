@@ -64,7 +64,8 @@ app.post('/api/sellers/onboard', requireFirebaseUser, async (req, res) => {
 });
 
 app.get('/api/sellers/:sellerId/status', requireFirebaseUser, requireAdmin, async (req, res) => {
- const seller = await prisma.seller.findUnique({ where: { id: req.params.sellerId } });
+ const sellerId = Array.isArray(req.params.sellerId) ? req.params.sellerId[0] : req.params.sellerId;
+ const seller = await prisma.seller.findUnique({ where: { id: sellerId } });
  if (!seller?.stripeAccountId) return res.status(404).json({ error: 'Seller not found' });
  try {
   const account = await getSellerAccount(seller.stripeAccountId);
