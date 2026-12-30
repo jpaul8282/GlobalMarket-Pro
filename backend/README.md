@@ -82,7 +82,8 @@ $env:MARKETPLACE_API_BASE_URL = "https://your-real-api-host"
 
 ## Automated verification
 
-- Marketplace API workflow starts PostgreSQL, applies the Prisma migration, compiles TypeScript, runs database-backed checkout/commission/refund/webhook tests, and verifies Firebase ID tokens against the Firebase Auth Emulator.
+- Marketplace API workflow starts PostgreSQL, applies the Prisma migration, compiles TypeScript, runs database-backed seller-onboarding/checkout/commission/refund/webhook tests, and verifies Firebase ID tokens against the Firebase Auth Emulator.
+- To run the optional real Stripe test-mode Connect account/onboarding-link smoke test, add a GitHub Actions secret named `STRIPE_TEST_SECRET_KEY` containing an `sk_test_` key. The check is skipped when the secret is absent; it never accepts a live key.
 - Android workflow uses the committed Gradle wrapper, assembles a debug APK, runs Android unit tests and uploads the APK as a workflow artifact.
 
 The Auth Emulator test is not a test against the production Firebase project. Production-project verification still requires the correct project ID and managed service identity/test account.
