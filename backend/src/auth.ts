@@ -12,8 +12,9 @@ declare global {
 
 function firebaseAuth() {
   if (getApps().length === 0) {
+    const emulator = Boolean(process.env.FIREBASE_AUTH_EMULATOR_HOST);
     initializeApp({
-      credential: applicationDefault(),
+      ...(!emulator ? { credential: applicationDefault() } : {}),
       ...(process.env.FIREBASE_PROJECT_ID ? { projectId: process.env.FIREBASE_PROJECT_ID } : {})
     });
   }
