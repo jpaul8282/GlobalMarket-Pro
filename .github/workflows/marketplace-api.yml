@@ -59,10 +59,14 @@ jobs:
           FIREBASE_AUTH_EMULATOR_HOST: 127.0.0.1:9099
           FIREBASE_PROJECT_ID: demo-globalmarketpro
       - name: Verify real Stripe test-mode Connect onboarding (optional secret)
-        if: ${{ secrets.STRIPE_TEST_SECRET_KEY != '' }}
-        run: npm run test:stripe-onboarding
+        run: |
+          if [ -z "$STRIPE_TEST_SECRET_KEY" ]; then
+            echo "Skipped: configure the STRIPE_TEST_SECRET_KEY GitHub Actions secret to run a real Stripe test-mode onboarding smoke test."
+          else
+            STRIPE_SECRET_KEY="$STRIPE_TEST_SECRET_KEY" npm run test:stripe-onboarding
+          fi
         env:
-          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_TEST_SECRET_KEY }}
+          STRIPE_TEST_SECRET_KEY: ${{ secrets.STRIPE_TEST_SECRET_KEY }}
           STRIPE_WEBHOOK_CONNECT_SECRET: whsec_test_placeholder
           STRIPE_WEBHOOK_PLATFORM_SECRET: whsec_test_placeholder
           APP_BASE_URL: https://marketplace.test
