@@ -132,7 +132,7 @@ class MainActivity : ComponentActivity() {
             MyApplicationTheme {
                 if (currentUser == null) {
                     AuthScreen(
-                        onAuthSuccess = { currentUser = Firebase.auth.currentUser }
+                        onAuthSuccess = { currentUser = FirebaseAuth.getInstance().currentUser }
                     )
                 } else {
                     val viewModel: GlobalMarketViewModel = viewModel(
