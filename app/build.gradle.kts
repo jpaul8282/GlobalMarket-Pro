@@ -21,7 +21,7 @@ android {
     versionName = "5.0"
     val marketplaceApiBaseUrl = providers.gradleProperty("MARKETPLACE_API_BASE_URL")
       .orElse(providers.environmentVariable("MARKETPLACE_API_BASE_URL"))
-      .getOrElse("")
+      .getOrElse("https://api.globalmarket.com")
     require(marketplaceApiBaseUrl.isBlank() || marketplaceApiBaseUrl.startsWith("https://")) {
       "MARKETPLACE_API_BASE_URL must be a real HTTPS URL"
     }
