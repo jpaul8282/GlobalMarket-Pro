@@ -22,3 +22,9 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 *.db
+
+# Private signing and Firebase Admin credentials
+*.jks
+*.keystore
+*-firebase-adminsdk-*.json
+service-account*.json
