@@ -2,7 +2,7 @@ import Stripe from 'stripe';
 import { env } from './config';
 export const stripe = new Stripe(env.STRIPE_SECRET_KEY);
 
-export async function createSellerAccount(input: { userId: string; email: string; country: string }) {
+export async function createSellerAccount(input: { email: string; country: string }) {
  return stripe.accounts.create({
   type: 'express',
   country: input.country.toUpperCase(),
@@ -10,7 +10,7 @@ export async function createSellerAccount(input: { userId: string; email: string
   capabilities: { card_payments: { requested: true }, transfers: { requested: true } },
   settings: { payouts: { schedule: { interval: 'daily' } } },
   metadata: { product: 'GlobalMarket Pro' }
- }, { idempotencyKey: `globalmarket-seller-${input.userId}` });
+ });
 }
 export async function createSellerOnboardingLink(accountId: string) {
  return stripe.accountLinks.create({

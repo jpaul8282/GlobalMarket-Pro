@@ -72,7 +72,6 @@ import com.example.ui.GlobalMarketViewModel
 import com.example.ui.GlobalMarketViewModelFactory
 import com.example.ui.LocalizedPaymentSimulator
 import com.example.ui.MarketingCampaign
-import com.example.ui.SellerOnboardingCard
 import com.example.ui.OwnerPayoutSectionView
 import com.example.ui.PayoutDisbursementModal
 import com.example.ui.PayoutMethodType
@@ -2178,11 +2177,6 @@ fun EnhancedAccountSettingsView(
                     )
                 }
             }
-        }
-
-        // Stripe Connect onboarding is separate from the legacy manual payout simulator.
-        item {
-            SellerOnboardingCard(apiBaseUrl = BuildConfig.MARKETPLACE_API_BASE_URL)
         }
 
         // 3.5. Merchant Payout Methods (Bank Wire & PayPal)

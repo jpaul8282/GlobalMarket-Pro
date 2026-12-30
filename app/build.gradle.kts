@@ -19,8 +19,6 @@ android {
     targetSdk = 36
     versionCode = 5
     versionName = "5.0"
-    val marketplaceApiBaseUrl = providers.gradleProperty("MARKETPLACE_API_BASE_URL").orElse("").get()
-    buildConfigField("String", "MARKETPLACE_API_BASE_URL", "\"$marketplaceApiBaseUrl\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
