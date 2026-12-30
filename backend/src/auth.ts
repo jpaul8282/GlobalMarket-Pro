@@ -1,0 +1,45 @@
+import { applicationDefault, getApps, initializeApp } from 'firebase-admin/app';
+import { DecodedIdToken, getAuth } from 'firebase-admin/auth';
+import { NextFunction, Request, Response } from 'express';
+import { env } from './config';
+
+declare global {
+  namespace Express {
+    interface Request {
+      firebaseUser?: DecodedIdToken;
+    }
+  }
+}
+
+function firebaseAuth() {
+  if (getApps().length === 0) {
+    initializeApp({
+      credential: applicationDefault(),
+      ...(env.FIREBASE_PROJECT_ID ? { projectId: env.FIREBASE_PROJECT_ID } : {})
+    });
+  }
+  return getAuth();
+}
+
+export async function requireFirebaseUser(req: Request, res: Response, next: NextFunction) {
+  const header = req.header('authorization');
+  const match = header?.match(/^Bearer\s+(.+)$/i);
+  if (!match) return res.status(401).json({ error: 'A Firebase ID token is required' });
+
+  try {
+    req.firebaseUser = await firebaseAuth().verifyIdToken(match[1], true);
+    return next();
+  } catch {
+    return res.status(401).json({ error: 'Firebase ID token is invalid, expired or revoked' });
+  }
+}
+
+export function requireAdmin(req: Request, res: Response, next: NextFunction) {
+  const claims = req.firebaseUser;
+  const roles = claims?.roles;
+  const isAdmin = claims?.admin === true || claims?.role === 'admin' ||
+    (Array.isArray(roles) && roles.includes('admin'));
+  if (!claims) return res.status(401).json({ error: 'Authentication required' });
+  if (!isAdmin) return res.status(403).json({ error: 'Administrator role required' });
+  return next();
+}
